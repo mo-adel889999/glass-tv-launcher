@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Glass TV">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=5">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Glass TV</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0b0f; --surface:#17171c; --surface-2:#202027; --line:#2c2c34;
+  --text:#f5f5f7; --muted:#a1a1aa; --faint:#8e8e97;
+  --accent:#0a84ff; --accent-fill:#0060d1; --accent-ink:#ffffff; --danger:#ff453a; --ok:#30d158;
+  --pad:#1c1c22; --pad-edge:#2a2a32;
+  --r-lg:22px; --r-md:14px; --r-sm:10px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --ease:cubic-bezier(.16,1,.3,1);
+  /* Liquid Glass */
+  --g-fill:rgba(255,255,255,.075); --g-fill-hi:rgba(255,255,255,.14); --g-edge:rgba(255,255,255,.16);
+  --g-blur:blur(22px) saturate(1.7);
+  --g-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(0,0,0,.28), 0 10px 28px rgba(0,0,0,.38);
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:transparent;color:var(--text)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(70vmax 45vmax at 0% -5%, rgba(10,132,255,.30), transparent 62%),
+    radial-gradient(60vmax 50vmax at 105% 25%, rgba(191,90,242,.22), transparent 60%),
+    radial-gradient(70vmax 50vmax at 40% 115%, rgba(255,159,10,.14), transparent 60%),
+    #07070b}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+::selection{background:var(--accent-fill);color:var(--accent-ink)}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+input,textarea{-webkit-user-select:text;user-select:text}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.app{display:flex;flex-direction:column;height:100%;height:100dvh;padding-top:var(--safe-t)}
+header{display:flex;align-items:center;justify-content:space-between;padding:clamp(8px,1.6dvh,14px) 20px 6px}
+header h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);max-width:55%}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.status.on i{background:var(--ok);box-shadow:0 0 0 3px rgba(48,209,88,.18)}
+.status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main::-webkit-scrollbar{display:none}
+main{scrollbar-width:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 20px calc(104px + var(--safe-b))}
+section[hidden]{display:none}
+
+/* ---------- remote ---------- */
+.pad{position:relative;margin:10px auto 0;width:min(78vw,320px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.12),rgba(255,255,255,.04) 65%);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);
+  box-shadow:var(--g-shadow),0 24px 50px rgba(0,0,0,.45);touch-action:none}
+.pad .arrow{position:absolute;color:var(--muted);display:grid;place-items:center;width:64px;height:64px;border-radius:50%;transition:color .2s,background .2s}
+.pad .arrow.up{top:6px;left:50%;transform:translateX(-50%)}
+.pad .arrow.down{bottom:6px;left:50%;transform:translateX(-50%)}
+.pad .arrow.left{left:6px;top:50%;transform:translateY(-50%)}
+.pad .arrow.right{right:6px;top:50%;transform:translateY(-50%)}
+.pad .arrow.hit{color:var(--text);background:rgba(255,255,255,.06)}
+.pad .ok{position:absolute;inset:31%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;font-weight:700;font-size:16px;color:var(--text);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 22px rgba(0,0,0,.35);transition:transform .25s var(--ease)}
+.pad .ok.hit{transform:scale(.94)}
+.pad .ripple{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.14);
+  pointer-events:none;transform:scale(.2);opacity:1;transition:transform .5s var(--ease),opacity .5s}
+.hint{text-align:center;font-size:12px;color:var(--faint);margin:12px 0 0;min-height:16px}
+
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px auto 0;max-width:340px}
+.key{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.key b{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:var(--g-fill);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);box-shadow:var(--g-shadow);
+  color:var(--text);transition:transform .2s var(--ease),background .2s}
+.key:active b{transform:scale(.9);background:var(--g-fill-hi)}
+
+.volume{direction:ltr;display:flex;align-items:center;gap:12px;margin:24px auto 0;max-width:340px;background:var(--g-fill);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);box-shadow:var(--g-shadow);
+  border-radius:999px;padding:6px}
+.volume button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.volume button:active{transform:scale(.92)}
+.meter{flex:1;height:6px;border-radius:3px;background:#2e2e36;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--text);border-radius:3px;transition:width .3s var(--ease)}
+.volume.muted .meter i{background:var(--faint)}
+
+.row-title{font-size:13px;color:var(--muted);margin:26px 4px 10px;display:flex;justify-content:space-between}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px 6px}
+.chips::-webkit-scrollbar{display:none}
+.chips .chip{white-space:nowrap;flex:none}
+.chip{padding:9px 16px;border-radius:999px;background:var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border:1px solid var(--g-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);font-size:14px}
+.chip.on{background:rgba(255,255,255,.92);color:#111;border-color:transparent;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.chip:active{transform:scale(.96)}
+
+/* ---------- screen (live mirror + touch) ---------- */
+.stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:var(--r-lg);overflow:hidden;background:#000;
+  border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.45);touch-action:none;margin-top:4px}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+.stage .veil{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);
+  font-size:14px;background:radial-gradient(circle at 50% 40%,#1b1b22,#000);transition:opacity .4s}
+.stage .veil b{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+.stage .veil.gone{opacity:0;pointer-events:none}
+.stage .dot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2px solid rgba(255,255,255,.9);
+  background:rgba(255,255,255,.18);pointer-events:none;transform:scale(.4);opacity:1;transition:transform .45s var(--ease),opacity .45s}
+.stage .trail{position:absolute;height:3px;border-radius:2px;background:rgba(255,255,255,.75);transform-origin:0 50%;pointer-events:none;transition:opacity .4s}
+.playing{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,rgba(40,44,60,.55),rgba(0,0,0,.2) 70%);opacity:0;transition:opacity .5s var(--ease)}
+.playing.show{opacity:1;background:transparent} /* the picture stays under it, so the player's own controls and time still show */
+.playing .tv{width:64px;height:64px;margin:0 auto 10px;border-radius:20px;display:grid;place-items:center;color:#fff;
+  background:var(--g-fill-hi);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);box-shadow:var(--g-shadow)}
+.playing .tv svg{width:32px;height:32px}
+.playing p{margin:0;font-size:15px;color:var(--text);font-weight:600}
+.playing small{display:block;margin-top:4px;font-size:12px;color:var(--muted);font-weight:400}
+.live{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(0,0,0,.55);font:600 11px/1.4 -apple-system,system-ui,sans-serif;color:#fff;direction:ltr;pointer-events:none}
+.live i{width:7px;height:7px;border-radius:50%;background:#ff453a}
+.sysbar{direction:ltr;display:flex;justify-content:center;gap:28px;margin:18px auto 0}
+.sysbar button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.sysbar b{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--g-fill);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);box-shadow:var(--g-shadow);color:var(--text);
+  transition:transform .2s var(--ease)}
+.sysbar button:active b{transform:scale(.9)}
+/* playback bar: -1m · -10s · play/pause · +10s · +1m */
+.transport{direction:ltr;display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto 0;padding:8px;max-width:360px;
+  border-radius:999px;background:var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);box-shadow:var(--g-shadow)}
+.transport button{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:var(--text);
+  background:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);transition:transform .2s var(--ease),background .2s}
+.transport button:active{transform:scale(.9);background:rgba(255,255,255,.18)}
+.transport .big{width:62px;height:62px;background:rgba(255,255,255,.92);color:#111;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.transport .seek{position:relative}
+.transport .seek b{position:absolute;bottom:7px;left:0;right:0;text-align:center;font:700 11px/1 -apple-system,system-ui,sans-serif}
+.transport .seek svg{width:22px;height:22px;margin-top:-8px}
+.nowplaying{direction:ltr;max-width:360px;margin:12px auto 0;display:flex;align-items:center;gap:10px;font:500 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.nowplaying .bar{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+.nowplaying .bar i{display:block;height:100%;width:0;background:#ff453a;transition:width .6s linear}
+.nowtitle{text-align:center;font-size:13px;color:var(--text);margin:14px 8px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.immersive #tab-screen .transport, body.immersive #tab-screen .nowplaying, body.immersive #tab-screen .nowtitle{display:none}
+.castopts{display:flex;justify-content:center;gap:8px;margin-top:18px}
+.note{font-size:12px;color:var(--faint);text-align:center;margin:14px 8px 0}
+
+/* landscape: the TV picture takes the phone, the controls get their own column on the right */
+/* portrait Screen tab: everything fits between the header and the tab bar on any phone height */
+#tab-screen:not([hidden]){display:flex;flex-direction:column;align-items:stretch;
+  min-height:calc(100dvh - var(--safe-t) - 64px - 104px - var(--safe-b));gap:clamp(6px,1.4vh,14px)}
+#tab-screen .stage{flex:none;aspect-ratio:16/9;margin:0 auto;width:min(100%, calc(40dvh * 16 / 9))}
+@media (max-height:720px){#tab-screen .stage{width:min(100%, calc(32dvh * 16 / 9))}}
+#tab-screen .sysbar{margin:0 auto;gap:clamp(18px,6vw,28px)}
+#tab-screen .sysbar b{width:clamp(48px,7dvh,64px);height:clamp(48px,7dvh,64px)}
+#tab-screen .nowtitle{margin:0 8px}
+#tab-screen .transport{margin:0 auto;gap:clamp(4px,2vw,10px);padding:clamp(5px,0.9dvh,8px)}
+#tab-screen .transport button{width:clamp(42px,6dvh,52px);height:clamp(42px,6dvh,52px)}
+#tab-screen .transport .big{width:clamp(50px,7.2dvh,62px);height:clamp(50px,7.2dvh,62px)}
+#tab-screen .nowplaying{margin:0 auto;width:100%}
+#tab-screen .castopts{margin:0 auto}
+#tab-screen .note{margin:0 8px}
+/* the TV picture (and its hint) stay on top; all controls sit together just above the tab bar */
+/* order under the picture: playback + progress, then quality, then Back / Home / Recents (above the tab bar) */
+#tab-screen .stage{order:0}
+#tab-screen .note{order:1}
+#tab-screen .spacer{order:2;flex:1}
+#tab-screen .nowtitle{order:3}
+#tab-screen .transport{order:4}
+#tab-screen .nowplaying{order:5}
+#tab-screen .castopts{order:6}
+#tab-screen .sysbar{order:7;margin-bottom:2px}
+@media (max-height:760px){#tab-screen .note{display:none}}
+@media (max-height:640px){#tab-screen .castopts{display:none}#tab-screen .sysbar span{display:none}}
+
+body.immersive header, body.immersive nav{display:none}
+body.immersive main{padding:0;overflow:hidden}
+/* the picture fills the phone minus a column on the right for the buttons, so they sit beside it, never on it */
+body.immersive #tab-screen .stage{position:fixed;top:0;bottom:0;left:env(safe-area-inset-left,0px);right:calc(84px + env(safe-area-inset-right,0px));
+  width:auto;height:auto;aspect-ratio:auto;border-radius:0;border:0;margin:0;z-index:3}
+body.immersive #tab-screen .stage img{object-position:left center}
+body.immersive #tab-screen .sysbar{position:fixed;z-index:4;right:calc(12px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);
+  flex-direction:column;gap:14px;margin:0;padding:12px 8px;border-radius:999px;background:rgba(20,20,24,.55);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.1)}
+body.immersive #tab-screen .sysbar span{display:none}
+body.immersive #tab-screen .sysbar b{width:50px;height:50px;background:rgba(255,255,255,.08);border-color:transparent}
+body.immersive #tab-screen .castopts, body.immersive #tab-screen .note{display:none}
+
+/* ---------- Siri Remote: glass trackpad + rounded-rect buttons ---------- */
+#tab-remote:not([hidden]){display:flex;flex-direction:column;min-height:calc(100dvh - var(--safe-t) - 64px - 104px - var(--safe-b))}
+.siri{flex:1;display:flex;flex-direction:column;direction:ltr;width:100%;max-width:460px;margin:4px auto 0;padding:14px;border-radius:44px;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));border:1px solid var(--g-edge);
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:var(--g-shadow),0 26px 50px rgba(0,0,0,.45)}
+.track{position:relative;flex:1;min-height:200px;border-radius:32px;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.13),rgba(255,255,255,.03) 60%),#121217;
+  border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -20px 40px rgba(0,0,0,.35)}
+.track .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.35)}
+.track .t{top:14px;left:50%;margin-left:-3px}.track .b{bottom:14px;left:50%;margin-left:-3px}
+.track .l{left:14px;top:50%;margin-top:-3px}.track .r{right:14px;top:50%;margin-top:-3px}
+.track .tip{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:12px;color:var(--faint);pointer-events:none}
+.track .glow{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;pointer-events:none;will-change:transform;
+  background:radial-gradient(circle,rgba(255,255,255,.22),transparent 65%);opacity:0;transition:opacity .25s}
+.track.touching .glow{opacity:1}
+.track .ripple{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.16);
+  pointer-events:none;transform:scale(.2);transition:transform .5s var(--ease),opacity .5s}
+/* keyboard panel: appears when a text field on the TV takes focus; the trackpad hides behind it */
+.kbd{display:none;flex-direction:column;gap:10px;margin:0 0 12px;padding:12px;border-radius:26px;
+  background:rgba(90,200,255,.08);border:1px solid rgba(90,200,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.kbd.on{display:flex}
+.kbd .row{display:flex;gap:8px;align-items:center}
+.kbd textarea{flex:1;min-height:48px;max-height:120px;resize:none;margin:0;direction:auto;font-size:16px}
+.kbd .btn.go{flex:0 0 auto;padding:0 16px;height:48px;border-radius:16px}
+.kbd .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kbd .acts button{height:40px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:var(--text);font-size:13px}
+.kbd .acts button:active{background:rgba(255,255,255,.18)}
+.kbd .who{font-size:12px;color:#5ac8ff}
+body.immersive #tab-screen .kbd{position:fixed;z-index:5;left:calc(12px + env(safe-area-inset-left,0px));right:calc(96px + env(safe-area-inset-right,0px));bottom:10px;margin:0;
+  background:rgba(10,14,24,.78);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.track.off{display:none}
+.barbtn{display:none;position:absolute;top:12px;right:12px;z-index:2;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border-radius:17px;font-size:12px;color:var(--text);
+  background:rgba(90,200,255,.16);border:1px solid rgba(90,200,255,.35)}
+.barbtn svg{width:16px;height:16px;fill:currentColor}
+.track.mouse .barbtn{display:flex}
+.barbtn:active{background:rgba(90,200,255,.32)}
+.track.mouse{background:radial-gradient(120% 90% at 50% 0%,rgba(90,200,255,.16),rgba(90,200,255,.04) 60%),#101620;border-color:rgba(90,200,255,.3)}
+.sbtns{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:repeat(3,clamp(52px,7.5dvh,66px));gap:12px;margin-top:16px}
+.sb{border-radius:20px;display:grid;place-items:center;color:var(--text);background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);transition:transform .18s var(--ease),background .18s}
+.sb:active,.rocker button:active{transform:scale(.94);background:rgba(255,255,255,.18)}
+.sbtns [data-k=back]{grid-column:1;grid-row:1}.sbtns [data-k=home]{grid-column:2;grid-row:1}
+#rPlay{grid-column:1;grid-row:2}.sbtns [data-v=mute]{grid-column:2;grid-row:2}
+.sbtns [data-k=menu]{grid-column:1;grid-row:3}#goAsk{grid-column:2;grid-row:3}#sleepBtn{grid-column:3;grid-row:3;position:relative}
+#sleepBtn small{position:absolute;bottom:5px;font-size:11px;color:#ffd58a}
+#sleepBtn.on{background:rgba(255,213,138,.18);border-color:rgba(255,213,138,.4)}
+.rocker{grid-column:3;grid-row:1 / span 2;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.rocker button{flex:1;display:grid;place-items:center;color:var(--text)}
+.rocker button+button{border-top:1px solid rgba(255,255,255,.1)}
+.meter2{height:4px;border-radius:2px;background:rgba(255,255,255,.12);margin:14px 6px 0;overflow:hidden}
+.meter2 i{display:block;height:100%;width:0;background:var(--text);transition:width .3s var(--ease)}
+
+.sheet{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s}
+.sheet.open{opacity:1;pointer-events:auto}
+.sheet .panel{width:100%;padding:18px 18px calc(18px + var(--safe-b));border-radius:30px 30px 0 0;background:rgba(28,28,34,.82);
+  -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);border-top:1px solid var(--g-edge);
+  transform:translateY(100%);transition:transform .4s var(--ease)}
+.sheet.open .panel{transform:none}
+.sheet h3{margin:0 0 4px;font-size:18px}.sheet p{margin:0 0 14px;font-size:13px;color:var(--muted)}
+.sheet .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sheet .opts button{padding:14px 0;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);font-size:15px}
+.sheet .opts button.on{background:rgba(255,255,255,.92);color:#111;font-weight:600}
+.sheet .custom{display:flex;gap:10px;margin-top:12px}
+.sheet .custom input{flex:1;padding:13px 14px;border-radius:16px;background:#0f0f13;border:1px solid var(--g-edge);font-size:16px}
+
+/* ---------- apps ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px;margin-top:6px}
+.app-btn{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--muted);text-align:center}
+.app-btn .ic{width:100%;aspect-ratio:16/10;border-radius:var(--r-md);background:var(--g-fill);border:1px solid var(--g-edge);box-shadow:var(--g-shadow);
+  display:grid;place-items:center;overflow:hidden;transition:transform .2s var(--ease)}
+.app-btn .ic img{width:46%;height:auto}
+.app-btn .ic em{font-style:normal;font-size:24px;font-weight:700;color:var(--text)}
+.app-btn:active .ic{transform:scale(.95)}
+.app-btn span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search{width:100%;padding:12px 16px;border-radius:999px;background:var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+  border:1px solid var(--g-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.15);margin:4px 0 14px}
+
+/* ---------- reorder apps per launcher tab ---------- */
+.seg{display:flex;gap:6px;padding:4px;border-radius:999px;background:var(--g-fill);border:1px solid var(--g-edge);margin:0 0 14px;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.seg button{flex:1;padding:9px 0;border-radius:999px;font-size:14px;color:var(--muted)}
+.seg button.on{background:rgba(255,255,255,.92);color:#111;font-weight:600}
+.order{list-style:none;margin:10px 0 0;padding:0}
+.order li{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border-radius:var(--r-md);
+  background:var(--g-fill);border:1px solid var(--g-edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.order .n{width:22px;text-align:center;color:var(--faint);font:600 12px/1 ui-monospace,Menlo,monospace}
+.order img,.order em{width:34px;height:34px;border-radius:9px;object-fit:contain;flex:none}
+.order em{display:grid;place-items:center;background:rgba(255,255,255,.1);font-style:normal;font-weight:700}
+.order span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.order button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);color:var(--text)}
+.order button:active{transform:scale(.9)}
+.order button.x{color:#ff8a80}
+.order button:disabled{opacity:.25}
+.addrow{display:flex;gap:8px;margin-top:6px}
+.addrow select{flex:1;padding:11px 12px;border-radius:var(--r-md);background:#0f0f13;border:1px solid var(--g-edge);color:var(--text);font:inherit}
+
+/* ---------- forms / cards ---------- */
+.card{background:var(--g-fill);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);border:1px solid var(--g-edge);
+  box-shadow:var(--g-shadow);border-radius:var(--r-lg);padding:16px;margin-top:14px}
+.card h2{font-size:17px;margin:0 0 4px}
+.card p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.field{width:100%;padding:12px 14px;border-radius:var(--r-sm);background:#0f0f13;border:1px solid var(--line);margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:var(--r-md);
+  background:var(--accent-fill);color:var(--accent-ink);font-weight:600;font-size:15px}
+.btn.quiet{background:var(--surface-2);color:var(--text)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid #4a2626}
+.btn.wide{width:100%}
+.btn:active{transform:scale(.98)}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.say{display:flex;gap:10px;align-items:flex-end}
+.say textarea{flex:1;min-height:52px;max-height:140px;resize:none;margin:0}
+.say .btn{height:52px;width:52px;padding:0;border-radius:50%}
+.suggest{display:flex;gap:8px;overflow-x:auto;margin:12px -20px 0;padding:0 20px 4px;scrollbar-width:none}
+.suggest::-webkit-scrollbar{display:none}
+.suggest .chip{white-space:nowrap}
+.list{margin:0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.list li:first-child{border-top:0}
+.list small{color:var(--faint);display:block;font-size:12px}
+.mono{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;word-break:break-all;
+  background:#0f0f13;border:1px solid var(--line);border-radius:var(--r-sm);padding:10px;margin:0 0 10px;-webkit-user-select:all;user-select:all}
+ol.steps{margin:0;padding:0 18px 0 0;font-size:14px;color:var(--muted)}
+ol.steps li{margin:0 0 8px}
+ol.steps b{color:var(--text);font-weight:600;unicode-bidi:isolate;direction:ltr;display:inline-block}
+
+/* ---------- pairing ---------- */
+.pair{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px 24px calc(24px + var(--safe-b))}
+.pair h1{font-size:30px;margin:0 0 8px;letter-spacing:-.02em}
+.pair p{color:var(--muted);margin:0 0 26px;font-size:15px}
+.code{display:flex;justify-content:center;margin-bottom:18px;direction:ltr}
+.code input{width:100%;max-width:320px;height:64px;text-align:center;font:600 32px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.45em;padding-left:.45em;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);caret-color:var(--accent)}
+.code input::placeholder{color:#3a3a44}
+.code input:focus{border-color:var(--accent);outline:none}
+.check{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--muted);margin:4px 0 22px;text-align:left}
+.check input{width:22px;height:22px;accent-color:var(--accent);margin-top:1px;flex:none}
+
+/* ---------- tab bar ---------- */
+nav{position:fixed;z-index:5;left:14px;right:14px;bottom:max(8px, calc(var(--safe-b) - 14px));display:flex;justify-content:space-around;
+  background:rgba(28,28,34,.55);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);
+  border:1px solid rgba(255,255,255,.14);border-radius:34px;padding:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.3),0 14px 34px rgba(0,0,0,.45)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--muted);
+  padding:7px 0 6px;border-radius:28px;transition:color .25s,background .35s var(--ease),box-shadow .35s var(--ease)}
+nav button[aria-selected=true]{color:var(--accent);background:rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 14px rgba(0,0,0,.25)}
+nav button:active{transform:scale(.94)}
+
+.toast{position:fixed;left:50%;top:calc(12px + var(--safe-t));transform:translate(-50%,-140%);background:rgba(40,40,46,.92);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);
+  padding:10px 18px;border-radius:999px;font-size:14px;transition:transform .45s var(--ease);z-index:9;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.toast.bad{color:#ff8a80}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="7" rx="3.5"/><rect x="2" y="13" width="20" height="7" rx="3.5"/><circle cx="17.5" cy="7.5" r="1.6" fill="currentColor"/><circle cx="6.5" cy="16.5" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 4c.6 4.4 2.6 6.4 7 7-4.4.6-6.4 2.6-7 7-.6-4.4-2.6-6.4-7-7 4.4-.6 6.4-2.6 7-7z" fill="currentColor" stroke="none"/><path d="M19 2.5c.25 1.6.9 2.25 2.5 2.5-1.6.25-2.25.9-2.5 2.5-.25-1.6-.9-2.25-2.5-2.5 1.6-.25 2.25-.9 2.5-2.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="2.2"/><path d="M12 14v.01M12 17.5v.01"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M16 9l5 6M21 9l-5 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/><path d="M9 9.5l2.5 2.5L9 14.5" opacity=".0"/></symbol>
+  <symbol id="i-recents" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></symbol>
+  <symbol id="i-tri" viewBox="0 0 24 24"><path d="M15 5l-8 7 8 7z"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></symbol>
+  <symbol id="i-rew" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v4.5h4.5"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 3v4.5h-4.5"/></symbol>
+  <symbol id="i-playpause" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7z" fill="currentColor" stroke="none"/><path d="M17 6v12M21 6v12"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></symbol>
+</svg>
+
+<div id="pair" class="pair" hidden>
+  <h1>Connect your iPhone to the TV</h1>
+  <p>On the TV, tap the phone icon at the top right, then enter the code shown.</p>
+  <div class="code"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" aria-label="Pairing code" placeholder="••••••"></div>
+  <label class="check"><input type="checkbox" id="trust" checked>
+    <span>Remember this iPhone. Needed for Siri and the Home Screen icon. You can remove it anytime in Settings.</span></label>
+  <button class="btn wide" id="pairBtn">Sign in</button>
+</div>
+
+<div class="app" id="app" hidden>
+  <header>
+    <h1 id="title">Screen</h1>
+    <div class="status" id="status"><i></i><span>Connecting…</span></div>
+  </header>
+  <main>
+    <section id="tab-screen">
+      <div class="stage" id="stage" aria-label="TV screen: tap to click, drag to scroll, press and hold for long press">
+        <img id="cast" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+        <div class="playing" id="playing"><div><div class="tv"><svg><use href="#i-screen"/></svg></div>
+          <p id="playingText">Playing on the TV</p><small>Video shows on the TV only. Controls still work.</small></div></div>
+        <div class="live" id="live" hidden><i></i><span id="fps">LIVE</span></div>
+        <div class="veil" id="veil"><div><b>Connecting to the screen…</b><span id="veilText">One moment</span></div></div>
+      </div>
+      <div class="sysbar">
+        <button data-g="back" aria-label="Back"><b><svg><use href="#i-tri"/></svg></b><span>Back</span></button>
+        <button data-g="home" aria-label="Home"><b><svg><use href="#i-circle"/></svg></b><span>Home</span></button>
+        <button data-g="recents" aria-label="Recent apps"><b><svg><use href="#i-recents"/></svg></b><span>Recents</span></button>
+      </div>
+      <div class="spacer"></div>
+      <p class="nowtitle" id="nowTitle" hidden></p>
+      <div class="transport" role="group" aria-label="Playback controls">
+        <button class="seek" data-seek="-60000" aria-label="Back 1 minute"><svg><use href="#i-rew"/></svg><b>1m</b></button>
+        <button class="seek" data-seek="-10000" aria-label="Back 10 seconds"><svg><use href="#i-rew"/></svg><b>10</b></button>
+        <button class="big" id="playPause" aria-label="Play or pause"><svg><use href="#i-playpause"/></svg></button>
+        <button class="seek" data-seek="10000" aria-label="Forward 10 seconds"><svg><use href="#i-fwd"/></svg><b>10</b></button>
+        <button class="seek" data-seek="60000" aria-label="Forward 1 minute"><svg><use href="#i-fwd"/></svg><b>1m</b></button>
+      </div>
+      <div class="nowplaying" id="nowBar" hidden><span id="nowPos">0:00</span><div class="bar"><i id="nowFill"></i></div><span id="nowDur">0:00</span></div>
+      <div class="castopts">
+        <button class="chip" data-q="sd">Fast</button><button class="chip" data-q="hq">Higher quality</button>
+        <button class="chip" id="swipeMode">Swipe: arrows</button>
+      </div>
+      <p class="note">Rotate your phone to landscape for a full screen. Netflix and Shahid video shows black because of copy protection.</p>
+    </section>
+
+    <section id="tab-remote" hidden>
+      <div class="siri">
+        <div class="track" id="pad" aria-label="Trackpad: drag to move, tap to select, press and hold for long press">
+          <i class="dot t"></i><i class="dot b"></i><i class="dot l"></i><i class="dot r"></i>
+          <button class="barbtn" id="barBtn" aria-label="Browser bar"><svg><use href="#i-menu"/></svg><span>Browser bar</span></button>
+          <span class="tip" id="hint">Drag to move · Tap to select</span>
+        </div>
+        <div class="kbd" id="kbd">
+          <span class="who">A text field is open on the TV · what you type here appears there</span>
+          <div class="row"><textarea class="field" id="kbdText" placeholder="Type here…" rows="1" autocapitalize="off" autocorrect="off"></textarea><button class="btn go" id="kbdEnter">↵</button></div>
+          <div class="acts">
+            <button id="kbdPaste">Paste from phone</button><button id="kbdCopy">Copy from TV</button>
+            <button id="kbdClear">Clear</button><button id="kbdHide">Hide</button>
+          </div>
+        </div>
+        <div class="sbtns">
+          <button class="sb" data-k="back" aria-label="Back"><svg><use href="#i-left"/></svg></button>
+          <button class="sb" data-k="home" aria-label="Home"><svg><use href="#i-home"/></svg></button>
+          <button class="sb" id="rPlay" aria-label="Play/pause"><svg><use href="#i-playpause"/></svg></button>
+          <div class="rocker" id="vol">
+            <button data-v="up" aria-label="Volume up"><svg><use href="#i-plus"/></svg></button>
+            <button data-v="down" aria-label="Volume down"><svg><use href="#i-minus"/></svg></button>
+          </div>
+          <button class="sb" data-v="mute" aria-label="Mute"><svg><use href="#i-mute"/></svg></button>
+          <button class="sb" data-k="menu" aria-label="Control Center"><svg><use href="#i-menu"/></svg></button>
+          <button class="sb" id="goAsk" aria-label="Assistant"><svg><use href="#i-spark"/></svg></button>
+          <button class="sb" id="sleepBtn" aria-label="Sleep timer"><svg><use href="#i-moon"/></svg><small id="sleepLeft"></small></button>
+        </div>
+        <div class="meter2"><i id="meter"></i></div>
+      </div>
+    </section>
+
+    <section id="tab-apps" hidden>
+      <div class="seg" role="tablist"><button class="on" data-mode="open">Open</button><button data-mode="order">Reorder</button></div>
+      <div id="appsOpen">
+        <input class="search" id="appSearch" placeholder="Search apps" type="search">
+        <div class="grid" id="apps"></div>
+      </div>
+      <div id="appsOrder" hidden>
+        <div class="chips" id="orderTabs"></div>
+        <ul class="order" id="orderList"></ul>
+        <div class="addrow"><select id="orderAdd"></select><button class="btn" id="orderAddBtn">Add</button></div>
+        <p class="note">Order saves instantly and shows on the TV. The first 6 appear in the top row.</p>
+      </div>
+    </section>
+
+    <section id="tab-ask" hidden>
+      <div class="say">
+        <textarea class="field" id="sayText" placeholder="e.g. Play Fairuz on YouTube"></textarea>
+        <button class="btn" id="sayBtn" aria-label="Send"><svg><use href="#i-send"/></svg></button>
+      </div>
+      <div class="suggest" id="suggest">
+        <button class="chip">Open Shahid</button><button class="chip">Play Fairuz songs on YouTube</button>
+        <button class="chip">Suggest an action movie</button><button class="chip">Sleep in 1 hour</button><button class="chip">Lower the volume</button>
+      </div>
+      <p class="hint" id="askNote"></p>
+    </section>
+
+    <section id="tab-siri" hidden>
+      <div class="card">
+        <h2>Siri on iPhone</h2>
+        <p>Create a shortcut once in the Shortcuts app, then say: "Hey Siri, Watch on TV".</p>
+        <ol class="steps">
+          <li>Open <b>Shortcuts</b> ← <b>+</b> ← <b>Add Action</b> ← <b>Get Contents of URL</b>.</li>
+          <li>Paste the link from below and set <b>Method</b> = POST.</li>
+          <li>Under <b>Headers</b>, add <b>X-Token</b> and paste the key.</li>
+          <li>Name the shortcut with the phrase you'll say to Siri.</li>
+        </ol>
+      </div>
+      <div class="card" id="tokenCard">
+        <h2>This iPhone's key</h2>
+        <p id="tokenNote">Stored on this iPhone only. Don't share it.</p>
+        <div class="mono" id="token">—</div>
+        <button class="btn quiet" data-copy="token"><svg><use href="#i-copy"/></svg>Copy key</button>
+      </div>
+      <div class="card">
+        <h2>Ready-made commands</h2>
+        <p>Tap any command to copy its link.</p>
+        <ul class="list" id="cmds"></ul>
+      </div>
+      <div class="card">
+        <h2>"Hey Siri, talk to the TV"</h2>
+        <p>One shortcut for any request: add <b>Dictate Text</b> first, then <b>Get Contents of URL</b> with this link, set <b>Request Body</b> to File, and use the Dictated Text.</p>
+        <div class="mono" id="sayUrl"></div>
+        <button class="btn quiet" data-copy="sayUrl"><svg><use href="#i-copy"/></svg>Copy link</button>
+      </div>
+    </section>
+
+    <section id="tab-settings" hidden>
+      <div class="card">
+        <h2>Keys</h2>
+        <p id="keysState">—</p>
+        <input class="field" id="claude" type="password" autocomplete="off" placeholder="Claude API key (sk-ant-…)">
+        <div class="btns"><button class="btn" id="saveKeys">Save</button><button class="btn danger" id="clearKeys">Clear keys</button></div>
+      </div>
+      <div class="card">
+        <h2>Location</h2>
+        <p>For prayer times and weather.</p>
+        <div class="btns"><button class="btn quiet" id="geo">Use iPhone location</button></div>
+      </div>
+      <div class="card">
+        <h2>Adhan</h2>
+        <p id="adhanState">Upload your preferred adhan recording (mp3 or m4a) and it will play full screen on the TV at prayer times. Without it, a notification and a soft tone are used.</p>
+        <input class="field" type="file" id="adhanFile" accept="audio/*">
+        <div class="btns"><button class="btn" id="adhanUp">Upload</button><button class="btn quiet" id="adhanTest">Test on TV</button><button class="btn danger" id="adhanClear">Delete recording</button></div>
+      </div>
+      <div class="card">
+        <h2>Wallpaper and screensaver photos</h2>
+        <p>Photos show on the TV and rotate automatically.</p>
+        <input class="field" type="file" id="photos" accept="image/*" multiple>
+        <div class="btns"><button class="btn" id="upload">Upload</button><button class="btn danger" id="clearPhotos">Delete all photos</button></div>
+      </div>
+      <div class="card">
+        <h2>Trusted devices</h2>
+        <p>Devices that can control the TV without a code. Siri uses them.</p>
+        <ul class="list" id="devices"></ul>
+      </div>
+      <div class="card">
+        <button class="btn danger wide" id="logout">Disconnect this iPhone</button>
+      </div>
+    </section>
+  </main>
+  <nav role="tablist">
+    <button role="tab" data-tab="screen" aria-selected="true"><svg><use href="#i-screen"/></svg>Screen</button>
+    <button role="tab" data-tab="remote"><svg><use href="#i-remote"/></svg>Remote</button>
+    <button role="tab" data-tab="apps"><svg><use href="#i-grid"/></svg>Apps</button>
+    <button role="tab" data-tab="ask"><svg><use href="#i-spark"/></svg>Assistant</button>
+    <button role="tab" data-tab="siri"><svg><use href="#i-wave"/></svg>Siri</button>
+    <button role="tab" data-tab="settings"><svg><use href="#i-gear"/></svg>Settings</button>
+  </nav>
+</div>
+<div class="sheet" id="sleepSheet"><div class="panel">
+  <h3>Sleep timer</h3><p id="sleepState">The TV will go to sleep after this time.</p>
+  <div class="opts">
+    <button data-m="15">15 min</button><button data-m="30">30 min</button><button data-m="45">45 min</button>
+    <button data-m="60">1 hour</button><button data-m="90">1.5 hours</button><button data-m="120">2 hours</button>
+  </div>
+  <div class="custom"><input id="sleepCustom" type="number" inputmode="numeric" min="1" max="240" placeholder="Custom minutes (1-240)"><button class="btn" id="sleepSet">Start</button></div>
+  <div class="custom"><button class="btn danger wide" id="sleepOff">Cancel timer</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem('gt') || sessionStorage.getItem('gt') || '';
+let state = {};
+const TITLES = {screen:'Screen', remote:'Remote', apps:'Apps', ask:'Assistant', siri:'Siri', settings:'Settings'};
+
+function toast(msg, bad) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.className = 'toast', 2600);
+}
+
+async function api(path, body, raw) {
+  const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST', body, headers: {'X-Token': token}});
+  if (r.status === 401) { showPair(); throw new Error('pair'); }
+  if (raw) return r;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { toast(j.error || 'Something went wrong', true); throw new Error(j.error); }
+  return j;
+}
+
+/* ---------- pairing ---------- */
+function showPair() {
+  $('app').hidden = true; $('pair').hidden = false;
+  setTimeout(() => $('code').focus(), 50);
+}
+$('code').addEventListener('input', () => {
+  const v = $('code').value.replace(/\D/g, '').slice(0, pinMode ? 8 : 6);
+  $('code').value = v;
+  if (!pinMode && v.length === 6) pair();
+});
+$('pairBtn').onclick = pair;
+async function pair() {
+  const code = $('code').value;
+  if (pinMode ? code.length < 4 : code.length !== 6) { toast(pinMode ? 'Enter the PIN' : 'Enter the 6 digits', true); return; }
+  const trust = pinMode || $('trust').checked;
+  const r = await fetch('/api/pair', {method: 'POST', body: new URLSearchParams({code, trust: trust ? '1' : '0', name: deviceName()})});
+  if (r.status === 429) { toast('Locked for 10 minutes after wrong attempts', true); return; }
+  if (!r.ok) { toast('Wrong or expired code', true); $('code').value = ''; $('code').focus(); return; }
+  token = (await r.json()).token;
+  (trust ? localStorage : sessionStorage).setItem('gt', token);
+  $('code').value = '';
+  start();
+}
+function deviceName() { return /iPad/.test(navigator.userAgent) ? 'iPad' : /iPhone/.test(navigator.userAgent) ? 'iPhone' : /Mac/.test(navigator.userAgent) ? 'Mac' : 'Phone'; }
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+function tab(name) {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  document.querySelectorAll('main section').forEach(s => s.hidden = s.id !== 'tab-' + name);
+  $('title').textContent = TITLES[name];
+  current = name;
+  if (kbdOn && !kbdHidden) { kbdPlace(); $('pad').classList.toggle('off', name !== 'screen'); }
+  if (name === 'screen') cast(); 
+  immersive();
+  if (name === 'apps' && !$('apps').children.length) loadApps();
+  if (name === 'siri') siri();
+  if (name === 'settings') settings();
+}
+
+/* ---------- screen: live frames + touch ---------- */
+let current = ['screen','remote','apps','ask','siri','settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'screen', casting = false, castSeq = 0, lastUrl = null, frames = [];
+const landscape = matchMedia('(orientation: landscape) and (max-height: 520px)');
+function immersive() { document.body.classList.toggle('immersive', current === 'screen' && landscape.matches); }
+landscape.addEventListener ? landscape.addEventListener('change', immersive) : landscape.addListener(immersive);
+
+function veil(title, text) {
+  const v = $('veil');
+  if (!title) { v.classList.add('gone'); return; }
+  v.classList.remove('gone'); v.querySelector('b').textContent = title; $('veilText').textContent = text || '';
+}
+/* Live picture over one WebSocket: the TV pushes each frame as soon as it is captured (no request per frame).
+   After two failed tries the HTTP long-poll below takes over. */
+let castWsFails = 0;
+function castOn() { return current === 'screen' && !document.hidden && !$('app').hidden; }
+function castViaSocket() {
+  const ws = new WebSocket('ws://' + location.host + '/ws?mode=cast&t=' + encodeURIComponent(token));
+  ws.binaryType = 'blob';
+  let got = false, decoding = false, pending = null;
+  const img = $('cast');
+  const show = blob => {
+    decoding = true;
+    const url = URL.createObjectURL(blob);
+    img.onload = img.onerror = () => {
+      decoding = false;
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = url;
+      veil(null); checkPlaying(img);
+      $('live').hidden = false; $('fps').textContent = 'LIVE';
+      if (pending) { const p = pending; pending = null; show(p); } // only the newest waiting frame is drawn
+    };
+    img.src = url;
+  };
+  ws.onmessage = e => {
+    if (typeof e.data !== 'string') { got = true; castWsFails = 0; if (decoding) pending = e.data; else show(e.data); return; }
+    const st = e.data.startsWith('s ') ? e.data.slice(2) : '';
+    if (st === 'disabled') { veil('Screen sharing is off', 'Turn it on from the TV: Control Center ← Screen share.'); $('live').hidden = true; }
+    else if (st === 'permission') { veil('Approve on the TV', 'Tap "Start now" on the TV and check "Don\'t show again" so it won\'t ask again.'); $('live').hidden = true; }
+    else if (st) { veil('Starting stream…', ''); $('live').hidden = true; }
+  };
+  const watch = setInterval(() => { if (!castOn()) { try { ws.close(); } catch (e) {} } }, 1000);
+  ws.onclose = () => {
+    clearInterval(watch); casting = false;
+    if (!got) castWsFails++;
+    if (castOn()) setTimeout(cast, got ? 300 : 1200);
+  };
+}
+async function cast() {
+  if (casting) return; casting = true;
+  if (castWsFails < 2 && 'WebSocket' in window) { castViaSocket(); return; }
+  while (current === 'screen' && !document.hidden && !$('app').hidden) {
+    try {
+      const r = await fetch('/api/cast/frame?after=' + castSeq, {headers: {'X-Token': token}, cache: 'no-store'});
+      if (r.status === 401) { showPair(); break; }
+      if (r.status === 423) {
+        veil('Screen sharing is off', 'Turn it on from the TV: Control Center ← Screen share.');
+        $('live').hidden = true;
+        await new Promise(res => setTimeout(res, 3000)); continue;
+      }
+      if (r.status === 202) {
+        const j = await r.json();
+        veil(j.state === 'permission' ? 'Approve on the TV' : 'Starting stream…',
+             j.state === 'permission' ? 'Tap "Start now" on the TV and check "Don\'t show again" so it won\'t ask again.' : '');
+        $('live').hidden = true;
+        await new Promise(res => setTimeout(res, 700)); continue;
+      }
+      if (!r.ok) throw new Error();
+      castSeq = +(r.headers.get('X-Seq') || castSeq);
+      const url = URL.createObjectURL(await r.blob());
+      const img = $('cast');
+      await new Promise(res => { img.onload = img.onerror = res; img.src = url; });
+      if (lastUrl) URL.revokeObjectURL(lastUrl);
+      lastUrl = url;
+      veil(null);
+      checkPlaying(img);
+      const now = performance.now(); frames.push(now); while (frames.length && now - frames[0] > 1000) frames.shift();
+      $('live').hidden = false; $('fps').textContent = 'LIVE';
+    } catch (e) {
+      veil('Connection lost', 'Retrying…'); $('live').hidden = true;
+      await new Promise(res => setTimeout(res, 1200));
+    }
+  }
+  casting = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && current === 'screen') cast(); });
+
+/* video plays on a hardware layer the box can't capture, so it arrives black:
+   when the middle of the picture is (almost) black and another app is in front, say what is playing */
+const probe = document.createElement('canvas'); probe.width = 32; probe.height = 18;
+const pctx = probe.getContext('2d', {willReadFrequently: true});
+function checkPlaying(img) {
+  let dark = false;
+  try {
+    pctx.drawImage(img, 0, 0, 32, 18);
+    const d = pctx.getImageData(6, 3, 20, 12).data; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+    dark = sum / (d.length / 4) < 14;
+  } catch (e) {}
+  const show = dark && !state.front;
+  $('playing').classList.toggle('show', show);
+  img.style.opacity = '1'; // never hide the frame: the video is black, but Hydra's / YouTube's controls on top of it are real
+  if (show) $('playingText').textContent = state.app ? 'Playing on ' + state.app : 'Playing on the TV';
+}
+
+/* playback: exact seeks through the media session when the app publishes one, else media keys */
+function fmt(ms) { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function showMedia(m) {
+  if (!m) return;
+  const has = m.dur > 0;
+  $('nowBar').hidden = !has; $('nowTitle').hidden = !m.title;
+  if (m.title) $('nowTitle').textContent = m.title;
+  if (has) { $('nowPos').textContent = fmt(m.pos); $('nowDur').textContent = fmt(m.dur); $('nowFill').style.width = Math.min(100, 100 * m.pos / m.dur) + '%'; }
+}
+document.querySelectorAll('[data-seek]').forEach(b => b.onclick = async () => {
+  const d = +b.dataset.seek;
+  try {
+    const m = await api('/api/media?a=seek&d=' + d, '');
+    showMedia(m);
+    if (m.via === 'unsupported') { toast((state.app || 'This app') + ' doesn\'t allow this control. Use touch on the screen', true); return; }
+    toast((d > 0 ? 'Forward ' : 'Back ') + (Math.abs(d) >= 60000 ? '1 min' : '10 sec') + (m.via === 'keys' || m.via === 'ui' ? ' (approx.)' : ''));
+  } catch (e) {}
+});
+$('playPause').onclick = async () => { try { showMedia(await api('/api/media?a=playpause', '')); } catch (e) {} };
+
+/* touch on the picture -> tap / long press / swipe on the TV */
+const stage = $('stage');
+let t0 = null;
+function norm(e) {
+  // map to the TV picture inside the letterboxed <img> (object-fit: contain)
+  const r = stage.getBoundingClientRect(), ar = 16 / 9;
+  let w = r.width, h = r.height, ox = 0, oy = 0;
+  // landscape pins the picture to the left (object-position), so there is no gap before it
+  const left = document.body.classList.contains('immersive');
+  if (w / h > ar) { w = h * ar; ox = left ? 0 : (r.width - w) / 2; } else { h = w / ar; oy = (r.height - h) / 2; }
+  return {x: (e.clientX - r.left - ox) / w, y: (e.clientY - r.top - oy) / h, px: e.clientX - r.left, py: e.clientY - r.top, w};
+}
+/* Swipe on the picture: TV apps scroll by moving focus, not by touch, so a drag sends arrow steps while the
+   finger moves (about one card per 11% of the picture's width, one row per 17% of its height), and a quick
+   flick adds up to 3 more. A tap or a hold is a real touch at that point. "Swipe: touch" sends a real swipe. */
+let swipeMode = 'keys';
+try { swipeMode = localStorage.getItem('swipeMode') || 'keys'; } catch (e) {}
+let sg = null;
+stage.addEventListener('pointerdown', e => {
+  const n = norm(e);
+  t0 = {...n, at: performance.now()};
+  sg = {lx: e.clientX, ly: e.clientY, moved: 0, axis: '', samples: [{x: e.clientX, y: e.clientY, t: e.timeStamp}], last: {px: n.px, py: n.py}};
+  stage.setPointerCapture(e.pointerId);
+  wsConnect();
+});
+stage.addEventListener('pointermove', e => {
+  if (!t0 || !sg || swipeMode !== 'keys' || !(t0.x >= 0 && t0.x <= 1 && t0.y >= 0 && t0.y <= 1)) return;
+  sg.samples.push({x: e.clientX, y: e.clientY, t: e.timeStamp}); if (sg.samples.length > 8) sg.samples.shift();
+  const w = t0.w, h = w * 9 / 16, dx = e.clientX - sg.lx, dy = e.clientY - sg.ly;
+  const ax = Math.abs(dx) / w > Math.abs(dy) / h ? 'h' : 'v';
+  const need = (sg.moved === 0 ? 0.06 : 0.11) * (ax === 'h' ? w : h * 1.5);
+  const along = ax === 'h' ? dx : dy;
+  if (Math.abs(along) >= need) {
+    // finger moves the content: drag left = next item to the right (like scrolling a list with a finger)
+    const k = ax === 'h' ? (dx < 0 ? 'right' : 'left') : (dy < 0 ? 'down' : 'up');
+    sg.axis = ax; sg.lx = e.clientX; sg.ly = e.clientY; sg.moved++;
+    const p = norm(e); trail(sg.last, p); sg.last = {px: p.px, py: p.py};
+    haptic(); key(k);
+  }
+});
+stage.addEventListener('pointerup', e => {
+  if (!t0) return;
+  const p = norm(e), dt = performance.now() - t0.at, dist = Math.hypot(p.px - t0.px, p.py - t0.py);
+  const inside = v => v.x >= 0 && v.x <= 1 && v.y >= 0 && v.y <= 1;
+  if (!inside(t0)) { t0 = null; sg = null; return; }
+  if (swipeMode === 'keys' && sg && sg.moved > 0) { // flick momentum
+    const a = sg.samples.find(q => e.timeStamp - q.t <= 100) || sg.samples[0];
+    const ms = Math.max(1, e.timeStamp - a.t), v = (sg.axis === 'h' ? Math.abs(e.clientX - a.x) : Math.abs(e.clientY - a.y)) / ms;
+    const extra = v > 1.2 ? Math.min(3, Math.round((v - 1.2) / 0.6) + 1) : 0;
+    const d = sg.axis === 'h' ? (e.clientX - a.x < 0 ? 'right' : 'left') : (e.clientY - a.y < 0 ? 'down' : 'up');
+    for (let i = 0; i < extra; i++) setTimeout(() => key(d), 70 * (i + 1));
+    t0 = null; sg = null; return;
+  }
+  let q;
+  if (dist < 10) { q = 't=' + (dt > 450 ? 'long' : 'tap') + '&x=' + t0.x.toFixed(4) + '&y=' + t0.y.toFixed(4); dot(t0.px, t0.py, dt > 450); }
+  else if (swipeMode === 'keys') { t0 = null; sg = null; return; } // a short drag below one step: nothing
+  else { q = 't=swipe&x=' + t0.x.toFixed(4) + '&y=' + t0.y.toFixed(4) + '&x2=' + p.x.toFixed(4) + '&y2=' + p.y.toFixed(4) + '&ms=' + Math.round(Math.max(120, Math.min(900, dt))); trail(t0, p); }
+  t0 = null; sg = null;
+  api('/api/touch?' + q, '').catch(() => {});
+});
+function dot(x, y, long) {
+  const d = document.createElement('i'); d.className = 'dot'; d.style.left = x + 'px'; d.style.top = y + 'px';
+  if (long) d.style.borderColor = '#0a84ff';
+  stage.appendChild(d); requestAnimationFrame(() => { d.style.transform = 'scale(1.5)'; d.style.opacity = '0'; });
+  setTimeout(() => d.remove(), 500);
+}
+function trail(a, b) {
+  const l = document.createElement('i'); l.className = 'trail';
+  const len = Math.hypot(b.px - a.px, b.py - a.py), ang = Math.atan2(b.py - a.py, b.px - a.px);
+  l.style.left = a.px + 'px'; l.style.top = a.py + 'px'; l.style.width = len + 'px'; l.style.transform = 'rotate(' + ang + 'rad)';
+  stage.appendChild(l); setTimeout(() => { l.style.opacity = '0'; }, 180); setTimeout(() => l.remove(), 600);
+}
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => api('/api/global?k=' + b.dataset.g, '').catch(() => {}));
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('on', x === b));
+  try { await api('/api/cast/quality?q=' + b.dataset.q, ''); toast(b.dataset.q === 'hq' ? 'Higher quality (a bit slower)' : 'Fast mode'); } catch (e) {}
+});
+document.querySelector('[data-q="sd"]').classList.add('on');
+function swipeLabel() { $('swipeMode').textContent = swipeMode === 'keys' ? 'Swipe: arrows' : 'Swipe: touch'; $('swipeMode').classList.toggle('on', swipeMode === 'touch'); }
+$('swipeMode').onclick = () => {
+  swipeMode = swipeMode === 'keys' ? 'touch' : 'keys';
+  try { localStorage.setItem('swipeMode', swipeMode); } catch (e) {}
+  swipeLabel();
+  toast(swipeMode === 'keys' ? 'Swipe acts like arrow keys (all TV apps)' : 'Swipe is real touch (browser and touch-capable apps)');
+};
+swipeLabel();
+
+/* ---------- remote ---------- */
+// One WebSocket to the TV: keys go out in order with no connection setup per key. HTTP is the fallback.
+let ws = null, wsOpen = false, wsRetry = 0;
+function wsConnect() {
+  if (ws) return; // open mode has no token; the TV decides
+  try { ws = new WebSocket('ws://' + location.host + '/ws?t=' + encodeURIComponent(token)); } catch (e) { ws = null; return; }
+  ws.onopen = () => { wsOpen = true; wsRetry = 0; };
+  ws.onmessage = e => { const m = String(e.data); if (m.startsWith('e ')) kbdShow(m === 'e 1'); else if (m.startsWith('b ')) setBrowser(m === 'b 1'); else scopeHint(m.replace(/^s /, '')); };
+  ws.onclose = () => { wsOpen = false; ws = null; setTimeout(wsConnect, Math.min(4000, 400 * ++wsRetry)); };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wsConnect(); });
+/* A web browser in front: the trackpad becomes a real mouse (the TV draws the system pointer): drag moves it,
+   tap clicks, two fingers scroll the page. The TV says "b 1" / "b 0" as apps change. */
+let browserMode = false;
+function setBrowser(on) {
+  if (on === browserMode) return;
+  browserMode = on;
+  pad.classList.toggle('mouse', on);
+  const h = $('hint'); if (h) h.textContent = on ? 'Mouse: drag to move, tap to click, two fingers scroll' : 'Swipe to move, tap to select';
+}
+function scopeHint(sc) {
+  sc = String(sc || '');
+  if (sc.endsWith('+browser')) setBrowser(true);
+  sc = sc.replace(/\+browser$/, '');
+  const h = $('hint');
+  if (sc === 'approve') h.textContent = 'On the TV: check "Always allow" and tap Allow once';
+  else if (sc === 'connecting') h.textContent = 'Setting up control for all apps…';
+  else if (sc === 'unavailable') toast('Back needs the Home button service on the TV', true);
+  else if (!browserMode) h.textContent = 'Drag to move · Tap to select';
+}
+function wsRaw(m) { if (wsOpen) { ws.send(m); return true; } wsConnect(); return false; }
+async function key(k) {
+  if (wsOpen) { ws.send('k ' + k); return; }
+  wsConnect();
+  try { const j = await api('/api/key?k=' + k, ''); scopeHint(j.scope); } catch (e) {}
+}
+$('goAsk').onclick = () => tab('ask');
+
+/* Trackpad, Siri Remote style: a step per ~136px of travel (the first one sooner), a quick flick adds
+   momentum steps, tap = OK, hold = long OK. Feedback is local and instant; the TV gets ordered keys. */
+const pad = $('pad');
+const glow = document.createElement('i'); glow.className = 'glow'; pad.appendChild(glow);
+let sx = 0, sy = 0, lx = 0, ly = 0, moved = 0, longT = null, axis = '', samples = [];
+const STEP = 136, FIRST = 88; // a quarter of the first version's sensitivity, as asked: four times the travel per step
+function dirOf(dx, dy) { return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+// mouse mode: fingers on the pad, pointer delta batched every 16 ms, wheel remainder in px
+const fingers = new Map(); let mdx = 0, mdy = 0, mT = null, mouseMoved = 0;
+const MOUSE_GAIN = 2.6, SCROLL_GAIN = 3.6; // phone px -> TV px for the pointer and for the page under two fingers
+// two-finger scroll: the first finger's travel streams to the TV every frame; its speed at release becomes a fling
+let scrollId = null, sdy = 0, sT = null, sSamples = [], scrolled = false;
+function mouseFlush() { mT = null; if (!mdx && !mdy) return; wsRaw('m ' + Math.round(mdx) + ' ' + Math.round(mdy)); mdx = mdy = 0; }
+function scrollFlush() { sT = null; if (!sdy) return; if (!wsRaw('s ' + Math.round(sdy))) $('hint').textContent = 'Reconnecting…'; sdy = 0; }
+function scrollRelease(t) {
+  if (!scrolled) return;
+  scrolled = false; scrollId = null; clearTimeout(sT); scrollFlush();
+  const a = sSamples.find(p => t - p.t <= 90) || sSamples[0], b = sSamples[sSamples.length - 1];
+  const v = a && b && b.t > a.t ? (b.y - a.y) / (b.t - a.t) * SCROLL_GAIN : 0;
+  wsRaw('f ' + (Math.abs(v) > 0.4 ? v.toFixed(2) : 0));
+  sSamples = [];
+}
+pad.addEventListener('pointerdown', e => {
+  const r = pad.getBoundingClientRect();
+  if (browserMode) {
+    fingers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    pad.setPointerCapture(e.pointerId);
+    pad.classList.add('touching'); glow.style.transform = 'translate(' + (e.clientX - r.left) + 'px,' + (e.clientY - r.top) + 'px)';
+    if (fingers.size === 1) { mouseMoved = 0; }
+    if (fingers.size === 2 && !scrolled) { scrollId = fingers.keys().next().value; sSamples = [{y: fingers.get(scrollId).y, t: e.timeStamp}]; scrolled = true; mouseMoved = 999; clearTimeout(longT); mouseFlush(); }
+    clearTimeout(longT); longT = setTimeout(() => { if (fingers.size === 1 && mouseMoved < 10) { haptic(); key('ok'); mouseMoved = 999; } }, 520);
+    wsConnect();
+    return;
+  }
+  sx = lx = e.clientX; sy = ly = e.clientY; moved = 0; axis = ''; samples = [{x: e.clientX, y: e.clientY, t: e.timeStamp}];
+  pad.setPointerCapture(e.pointerId);
+  pad.classList.add('touching'); glow.style.transform = 'translate(' + (e.clientX - r.left) + 'px,' + (e.clientY - r.top) + 'px)';
+  clearTimeout(longT); longT = setTimeout(() => { if (!moved) { haptic(); ripple(sx - r.left, sy - r.top); key('ok_long'); moved = -1; } }, 520);
+  wsConnect();
+});
+pad.addEventListener('pointermove', e => {
+  if (browserMode) {
+    const f = fingers.get(e.pointerId); if (!f) return;
+    const r = pad.getBoundingClientRect();
+    glow.style.transform = 'translate(' + (e.clientX - r.left) + 'px,' + (e.clientY - r.top) + 'px)';
+    const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
+    mouseMoved += Math.abs(dx) + Math.abs(dy);
+    if (scrolled) { // two fingers: the page follows the first finger, natural direction, sent every frame
+      if (e.pointerId !== scrollId) return;
+      sSamples.push({y: e.clientY, t: e.timeStamp}); if (sSamples.length > 8) sSamples.shift();
+      sdy += dy * SCROLL_GAIN;
+      if (!sT) sT = setTimeout(scrollFlush, 16);
+      return;
+    }
+    mdx += dx * MOUSE_GAIN; mdy += dy * MOUSE_GAIN;
+    if (!mT) mT = setTimeout(mouseFlush, 16);
+    return;
+  }
+  if (!pad.classList.contains('touching') || moved < 0) return;
+  const r = pad.getBoundingClientRect();
+  glow.style.transform = 'translate(' + (e.clientX - r.left) + 'px,' + (e.clientY - r.top) + 'px)';
+  samples.push({x: e.clientX, y: e.clientY, t: e.timeStamp}); if (samples.length > 8) samples.shift();
+  // inside a browser the cursor/scroll needs many small steps: a step per ~64px instead of 136
+  const stepNow = STEP, dx = e.clientX - lx, dy = e.clientY - ly, need = moved === 0 ? FIRST : stepNow;
+  // lock to the axis of the first step until the finger clearly turns, so diagonal drift doesn't jitter
+  const ax = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+  const along = axis === 'h' || (!axis && ax === 'h') ? dx : dy, across = axis === 'h' || (!axis && ax === 'h') ? dy : dx;
+  if (Math.abs(along) >= need || Math.abs(across) >= stepNow * 1.6) {
+    const k = Math.abs(along) >= need ? ((axis || ax) === 'h' ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')) : dirOf(dx, dy);
+    axis = (k === 'left' || k === 'right') ? 'h' : 'v';
+    lx = e.clientX; ly = e.clientY; moved++; clearTimeout(longT); haptic(); key(k);
+  }
+});
+function end(e) {
+  if (browserMode) {
+    clearTimeout(longT);
+    const had = fingers.size;
+    fingers.delete(e.pointerId);
+    if (scrolled && (e.pointerId === scrollId || fingers.size < 2)) scrollRelease(e.timeStamp);
+    if (fingers.size === 0) {
+      pad.classList.remove('touching');
+      mouseFlush();
+      if (had === 1 && mouseMoved < 10) { haptic(); ripple(e.clientX - pad.getBoundingClientRect().left, e.clientY - pad.getBoundingClientRect().top); wsRaw('c') || key('ok'); }
+    }
+    return;
+  }
+  clearTimeout(longT); pad.classList.remove('touching');
+  if (moved < 0) return; // long press already sent
+  const r = pad.getBoundingClientRect();
+  if (moved === 0) {
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) < 14) { ripple(e.clientX - r.left, e.clientY - r.top); haptic(); key('ok'); }
+    else key(dirOf(e.clientX - sx, e.clientY - sy));
+    return;
+  }
+  // flick: momentum steps from the speed over the last ~100 ms
+  const a = samples.find(p => e.timeStamp - p.t <= 100) || samples[0];
+  const dt = Math.max(1, e.timeStamp - a.t), vx = (e.clientX - a.x) / dt, vy = (e.clientY - a.y) / dt;
+  const v = axis === 'h' ? Math.abs(vx) : Math.abs(vy);
+  const extra = v > 3.6 ? Math.min(2, Math.round((v - 3.6) / 1.4) + 1) : 0; // flicks: only a really fast swipe adds steps
+  const k = axis === 'h' ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+  for (let i = 0; i < extra; i++) setTimeout(() => key(k), 55 * (i + 1));
+}
+pad.addEventListener('pointerup', end);
+// iOS: two fingers are surer through touch events than pointer events (Safari may hold back the second pointer),
+// so the scroll also listens here; the pointer path stands down while this is active (scrollId = -1)
+let tfY = 0;
+pad.addEventListener('touchstart', e => {
+  if (!browserMode || e.touches.length !== 2) return;
+  e.preventDefault();
+  tfY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  scrolled = true; scrollId = -1; sSamples = [{y: tfY, t: e.timeStamp}]; mouseMoved = 999; clearTimeout(longT); mouseFlush();
+}, {passive: false});
+pad.addEventListener('touchmove', e => {
+  if (!scrolled || scrollId !== -1 || e.touches.length < 2) return;
+  e.preventDefault();
+  const y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  sSamples.push({y, t: e.timeStamp}); if (sSamples.length > 8) sSamples.shift();
+  sdy += (y - tfY) * SCROLL_GAIN; tfY = y;
+  if (!sT) sT = setTimeout(scrollFlush, 16);
+}, {passive: false});
+function tfEnd(e) { if (scrolled && scrollId === -1 && e.touches.length < 2) scrollRelease(e.timeStamp); }
+pad.addEventListener('touchend', tfEnd);
+pad.addEventListener('touchcancel', tfEnd);
+pad.addEventListener('pointercancel', e => { clearTimeout(longT); fingers.delete(e.pointerId); if (scrolled) scrollRelease(e.timeStamp); if (!fingers.size) pad.classList.remove('touching'); });
+function haptic() { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }
+function ripple(x, y) {
+  const r = document.createElement('i'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px';
+  pad.appendChild(r); requestAnimationFrame(() => { r.style.transform = 'scale(2.4)'; r.style.opacity = '0'; });
+  setTimeout(() => r.remove(), 520);
+}
+document.querySelectorAll('.sb[data-k]').forEach(b => b.onclick = () => { haptic(); key(b.dataset.k); });
+// the browser's own top bar (address, back, home...) opens on a held Back in TV browsers
+$('barBtn').addEventListener('pointerdown', e => e.stopPropagation());
+$('barBtn').addEventListener('pointerup', e => e.stopPropagation());
+$('barBtn').onclick = e => { e.stopPropagation(); haptic(); key('back_long'); };
+$('rPlay').onclick = async () => { haptic(); try { await api('/api/media?a=playpause', ''); } catch (e) {} };
+
+document.querySelectorAll('#vol [data-v], .sb[data-v]').forEach(b => b.onclick = async () => { try { render(await api('/api/volume?d=' + b.dataset.v, '')); } catch (e) {} });
+const sheet = $('sleepSheet');
+$('sleepBtn').onclick = () => { haptic(); sheet.classList.add('open'); };
+sheet.onclick = e => { if (e.target === sheet) sheet.classList.remove('open'); };
+async function setSleep(m) {
+  m = Math.max(0, Math.min(240, Math.round(m)));
+  try { await api('/api/sleep?m=' + m, ''); toast(m ? 'Sleeping in ' + m + ' min' : 'Sleep timer canceled'); sheet.classList.remove('open'); refresh(); } catch (e) {}
+}
+sheet.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setSleep(+b.dataset.m));
+$('sleepSet').onclick = () => { const v = +$('sleepCustom').value; if (!v || v < 1 || v > 240) { toast('Enter a number from 1 to 240', true); return; } $('sleepCustom').value = ''; setSleep(v); };
+$('sleepOff').onclick = () => setSleep(0);
+
+function render(s) {
+  if (typeof s.adhan === 'boolean' && $('adhanState')) adhanState(s.adhan);
+  state = s;
+  if (typeof s.browser === 'boolean') setBrowser(s.browser);
+  if (typeof s.editing === 'boolean') kbdShow(s.editing);
+  const st = $('status'); st.className = 'status on';
+  st.querySelector('span').textContent = (s.front ? 'Glass TV' : (s.app || 'Open app')) + ' · ' + s.profile;
+  showMedia(s.media);
+  $('meter').style.width = (s.muted ? 0 : Math.round(100 * s.vol / Math.max(1, s.max))) + '%';
+  $('vol').classList.toggle('muted', !!s.muted);
+  $('sleepLeft').textContent = s.sleep ? s.sleep + 'm' : '';
+  $('sleepBtn').classList.toggle('on', !!s.sleep);
+  $('sleepState').textContent = s.sleep ? 'Sleeping in ' + s.sleep + ' min.' : 'The TV will go to sleep after this time.';
+  $('askNote').textContent = s.assistant ? 'The reply will show on the TV.' : 'Add your Claude key in Settings first.';
+}
+async function refresh() { try { render(await api('/api/state')); } catch (e) {
+  const st = $('status'); st.className = 'status'; st.querySelector('span').textContent = 'TV unavailable'; } }
+
+/* ---------- apps ---------- */
+let appList = [];
+async function loadApps() {
+  try { appList = await api('/api/apps'); drawApps(); } catch (e) {}
+}
+function drawApps() {
+  const q = $('appSearch').value.trim().toLowerCase(), g = $('apps'); g.innerHTML = '';
+  appList.filter(a => !q || a.label.toLowerCase().includes(q)).forEach(a => {
+    const b = document.createElement('button'); b.className = 'app-btn';
+    const ic = document.createElement('div'); ic.className = 'ic';
+    const em = document.createElement('em'); em.textContent = a.label.trim().charAt(0).toUpperCase(); ic.appendChild(em);
+    const s = document.createElement('span'); s.textContent = a.label;
+    b.append(ic, s);
+    b.onclick = async () => { try { await api('/api/launch?pkg=' + encodeURIComponent(a.pkg), ''); toast('Opening ' + a.label); } catch (e) {} };
+    g.appendChild(b);
+    icon(a.pkg, ic, em);
+  });
+}
+const icons = {};
+async function icon(pkg, ic, em) {
+  try {
+    if (!icons[pkg]) { const r = await api('/api/icon?pkg=' + encodeURIComponent(pkg), undefined, true); if (!r.ok) return; icons[pkg] = URL.createObjectURL(await r.blob()); }
+    const img = new Image(); img.alt = ''; img.src = icons[pkg]; em.replaceWith(img);
+  } catch (e) {}
+}
+$('appSearch').oninput = drawApps;
+
+/* ---------- reorder ---------- */
+let orderTab = null, orderApps = [], orderOthers = [];
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+  $('appsOpen').hidden = b.dataset.mode !== 'open';
+  $('appsOrder').hidden = b.dataset.mode !== 'order';
+  if (b.dataset.mode === 'order') loadOrder(orderTab);
+});
+async function loadOrder(name) {
+  try {
+    const j = await api('/api/tabs' + (name ? '?name=' + encodeURIComponent(name) : ''));
+    if (!name) { orderTab = j.tabs[0]; return loadOrder(orderTab); }
+    orderTab = name; orderApps = j.apps; orderOthers = j.others;
+    const tc = $('orderTabs'); tc.innerHTML = '';
+    j.tabs.forEach(t => { const c = document.createElement('button'); c.className = 'chip' + (t === name ? ' on' : ''); c.textContent = t;
+      c.onclick = () => loadOrder(t); tc.appendChild(c); });
+    drawOrder();
+  } catch (e) {}
+}
+function drawOrder() {
+  const ul = $('orderList'); ul.innerHTML = '';
+  orderApps.forEach((a, i) => {
+    const li = document.createElement('li');
+    const n = document.createElement('b'); n.className = 'n'; n.textContent = i + 1;
+    const em = document.createElement('em'); em.textContent = a.label.trim().charAt(0).toUpperCase();
+    const sp = document.createElement('span'); sp.textContent = a.label;
+    const up = document.createElement('button'); up.innerHTML = '<svg><use href="#i-up"/></svg>'; up.disabled = i === 0; up.setAttribute('aria-label', 'Move up');
+    const dn = document.createElement('button'); dn.innerHTML = '<svg><use href="#i-down"/></svg>'; dn.disabled = i === orderApps.length - 1; dn.setAttribute('aria-label', 'Move down');
+    const x = document.createElement('button'); x.className = 'x'; x.innerHTML = '<svg><use href="#i-plus" transform="rotate(45 12 12)"/></svg>'; x.setAttribute('aria-label', 'Remove from page');
+    up.onclick = () => move(i, -1); dn.onclick = () => move(i, 1);
+    x.onclick = () => { orderOthers.push(orderApps.splice(i, 1)[0]); saveOrder(); };
+    li.append(n, em, sp, up, dn, x); ul.appendChild(li);
+    iconInto(a.pkg, em);
+  });
+  const sel = $('orderAdd'); sel.innerHTML = '';
+  orderOthers.sort((a, b) => a.label.localeCompare(b.label)).forEach(a => { const o = document.createElement('option'); o.value = a.pkg; o.textContent = a.label; sel.appendChild(o); });
+  $('orderAddBtn').disabled = !orderOthers.length;
+}
+function move(i, d) { const j = i + d; if (j < 0 || j >= orderApps.length) return; [orderApps[i], orderApps[j]] = [orderApps[j], orderApps[i]]; saveOrder(); }
+$('orderAddBtn').onclick = () => { const k = orderOthers.findIndex(a => a.pkg === $('orderAdd').value); if (k < 0) return; orderApps.push(orderOthers.splice(k, 1)[0]); saveOrder(); };
+async function saveOrder() {
+  drawOrder();
+  try { await api('/api/tab/order?name=' + encodeURIComponent(orderTab), orderApps.map(a => a.pkg).join(',')); toast('Saved'); } catch (e) {}
+}
+async function iconInto(pkg, em) {
+  try {
+    if (!icons[pkg]) { const r = await api('/api/icon?pkg=' + encodeURIComponent(pkg), undefined, true); if (!r.ok) return; icons[pkg] = URL.createObjectURL(await r.blob()); }
+    const img = new Image(); img.alt = ''; img.src = icons[pkg]; em.replaceWith(img);
+  } catch (e) {}
+}
+
+/* ---------- assistant ---------- */
+async function ask(text) {
+  text = text.trim(); if (!text) return;
+  try { await api('/api/say', text); toast('Sent to the TV'); $('sayText').value = ''; } catch (e) {}
+}
+$('sayBtn').onclick = () => ask($('sayText').value);
+$('sayText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask($('sayText').value); } });
+document.querySelectorAll('#suggest .chip').forEach(c => c.onclick = () => ask(c.textContent));
+
+/* ---------- siri ---------- */
+function base() { return location.protocol + '//' + location.host; }
+function siri() {
+  const device = !!localStorage.getItem('gt');
+  $('token').textContent = device ? token : 'This iPhone is on a temporary session. Disconnect, reconnect, and check "Remember this iPhone".';
+  $('sayUrl').textContent = base() + '/api/say';
+  const cmds = [
+    ['Volume up', '/api/volume?d=up&n=3'], ['Volume down', '/api/volume?d=down&n=3'], ['Mute', '/api/volume?d=mute'],
+    ['Sleep in 1 hour', '/api/sleep?m=60'], ['Cancel sleep timer', '/api/sleep?m=0'], ['Screensaver', '/api/screensaver'],
+    ['Home', '/api/key?k=home'],
+  ];
+  const ul = $('cmds'); ul.innerHTML = '';
+  const add = (label, path) => {
+    const li = document.createElement('li');
+    const t = document.createElement('div'); t.textContent = label;
+    const sm = document.createElement('small'); sm.textContent = path; sm.style.direction = 'ltr'; t.appendChild(sm);
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = 'Copy';
+    b.onclick = () => copy(base() + path);
+    li.append(t, b); ul.appendChild(li);
+  };
+  cmds.forEach(c => add(c[0], c[1]));
+  (appList.length ? Promise.resolve(appList) : api('/api/apps').then(a => appList = a)).then(list =>
+    list.slice(0, 12).forEach(a => add('Open ' + a.label, '/api/launch?pkg=' + encodeURIComponent(a.pkg)))).catch(() => {});
+}
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy($(b.dataset.copy).textContent));
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); toast('Copied'); }
+  catch (e) { toast('Press and hold the text to copy it'); }
+}
+
+/* ---------- settings ---------- */
+async function settings() {
+  try {
+    const s = await api('/api/status');
+    $('keysState').textContent = 'Claude: ' + (s.claude ? 'saved ✓' : 'missing') + ' · ' + s.quota;
+    const d = await api('/api/devices'), ul = $('devices'); ul.innerHTML = '';
+    if (!d.length) { const li = document.createElement('li'); li.textContent = 'No trusted devices'; ul.appendChild(li); }
+    d.forEach(x => {
+      const li = document.createElement('li');
+      const t = document.createElement('div'); t.textContent = x.name;
+      const sm = document.createElement('small'); sm.textContent = new Date(x.at).toLocaleDateString('ar-EG'); t.appendChild(sm);
+      const b = document.createElement('button'); b.className = 'btn danger'; b.textContent = 'Revoke';
+      b.onclick = async () => { await api('/api/devices/revoke?id=' + x.id, ''); toast('Revoked'); settings(); };
+      li.append(t, b); ul.appendChild(li);
+    });
+  } catch (e) {}
+}
+$('saveKeys').onclick = async () => {
+  const f = new URLSearchParams(); ['claude'].forEach(k => { if ($(k).value) f.append(k, $(k).value); });
+  if (![...f].length) { toast('Nothing to save', true); return; }
+  try { await api('/api/settings', f.toString()); $('claude').value = ''; toast('Saved and encrypted'); settings(); refresh(); } catch (e) {}
+};
+$('clearKeys').onclick = async () => { if (confirm('Clear the Claude key from the TV?')) { await api('/api/settings', 'clearKeys=1'); toast('Cleared'); settings(); } };
+$('geo').onclick = () => navigator.geolocation.getCurrentPosition(async p => {
+  try { await api('/api/settings', new URLSearchParams({lat: p.coords.latitude.toFixed(4), lon: p.coords.longitude.toFixed(4)}).toString()); toast('Location saved'); } catch (e) {}
+}, () => toast('Safari can\'t access location over http', true));
+$('upload').onclick = async () => {
+  const files = [...$('photos').files]; if (!files.length) { toast('Choose photos first', true); return; }
+  let n = 0; for (const f of files) { try { await api('/api/photo', f); n++; toast('Uploading ' + n + '/' + files.length); } catch (e) {} }
+  toast(n + ' photo(s) uploaded'); $('photos').value = '';
+};
+$('adhanUp').onclick = async () => {
+  const f = $('adhanFile').files[0]; if (!f) { toast('Choose an adhan file first', true); return; }
+  if (f.size > 14 * 1024 * 1024) { toast('File is larger than 14 MB', true); return; }
+  toast('Uploading…');
+  try { const j = await api('/api/adhan', f); toast('Adhan uploaded (' + j.seconds + ' sec)'); $('adhanFile').value = ''; adhanState(true); } catch (e) {}
+};
+$('adhanTest').onclick = async () => { try { await api('/api/adhan/test', ''); toast('Playing on the TV'); } catch (e) {} };
+$('adhanClear').onclick = async () => { if (confirm('Delete the adhan recording?')) { await api('/api/adhan/clear', ''); toast('Deleted'); adhanState(false); } };
+function adhanState(has) { $('adhanState').textContent = has ? 'Adhan recording uploaded; it will play full screen. You can replace or test it.' : 'Upload your preferred adhan recording (mp3 or m4a) and it will play full screen on the TV at prayer times. Without it, a notification and a soft tone are used.'; }
+$('clearPhotos').onclick = async () => { if (confirm('Delete all photos from the TV?')) { await api('/api/photos/clear', ''); toast('Deleted'); } };
+$('logout').onclick = async () => {
+  if (!confirm('Disconnect this iPhone? You\'ll need a new code to reconnect.')) return;
+  try { if (localStorage.getItem('gt')) await api('/api/devices/revoke?id=self', ''); } catch (e) {}
+  localStorage.removeItem('gt'); sessionStorage.removeItem('gt'); token = ''; showPair();
+};
+
+/* ---------- start ---------- */
+function start() { $('pair').hidden = true; $('app').hidden = false; refresh(); tab(current); }
+async function boot() {
+  // "open" mode: no pairing at all; "pin" mode: ask for the fixed PIN once
+  try {
+    const m = (await (await fetch('/api/mode')).json()).mode;
+    if (m === 'open') { start(); return; }
+    if (m === 'pin') {
+      document.querySelector('#pair p').textContent = 'Enter the fixed PIN you chose in the TV settings. It is asked only once on this device.';
+      $('code').maxLength = 8; $('code').placeholder = 'PIN';
+      document.querySelector('.check').hidden = true;
+      pinMode = true;
+    }
+  } catch (e) {}
+  if (token) start(); else showPair();
+}
+let pinMode = false;
+/* Keyboard: the TV says "e 1" when a text field takes focus (any app). The panel replaces the trackpad on the
+   remote tab and floats over the picture on the screen tab; typing mirrors into the field, paste and copy go
+   through the TV's clipboard. "e 0" (focus left the field) hides it again. */
+const kbd = $('kbd'), kbdText = $('kbdText');
+let kbdOn = false, kbdT = null, kbdHidden = false;
+function kbdHost() { return current === 'screen' ? $('tab-screen') : document.querySelector('#tab-remote .siri'); }
+function kbdPlace() {
+  const host = kbdHost();
+  if (kbd.parentNode !== host) host.insertBefore(kbd, current === 'screen' ? host.querySelector('.spacer') : host.querySelector('.sbtns'));
+}
+async function kbdShow(on) {
+  if (on === kbdOn) { if (on) kbdPlace(); return; }
+  kbdOn = on; kbdHidden = false;
+  kbd.classList.toggle('on', on);
+  $('pad').classList.toggle('off', on && current !== 'screen');
+  if (!on) return;
+  kbdPlace();
+  try { const j = await api('/api/text?a=get', ''); kbdText.value = j.text || ''; } catch (e) {}
+  if (navigator.vibrate) haptic();
+  setTimeout(() => { try { kbdText.focus(); } catch (e) {} }, 60);
+}
+kbdText.addEventListener('input', () => { clearTimeout(kbdT); kbdT = setTimeout(() => api('/api/text?a=set&t=' + encodeURIComponent(kbdText.value), '').catch(() => {}), 140); });
+kbdText.addEventListener('paste', e => {
+  const t = (e.clipboardData || window.clipboardData).getData('text');
+  if (!t) return;
+  e.preventDefault();
+  const st = kbdText.selectionStart, en = kbdText.selectionEnd;
+  kbdText.value = kbdText.value.slice(0, st) + t + kbdText.value.slice(en);
+  clearTimeout(kbdT); api('/api/text?a=set&t=' + encodeURIComponent(kbdText.value), '').then(() => toast('Pasted on the TV')).catch(() => {});
+});
+kbdText.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('kbdEnter').click(); } });
+$('kbdEnter').onclick = async () => { haptic(); clearTimeout(kbdT); try { await api('/api/text?a=set&t=' + encodeURIComponent(kbdText.value), ''); await api('/api/text?a=enter', ''); } catch (e) {} };
+$('kbdPaste').onclick = async () => {
+  haptic();
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch (e) {}
+  if (!t) { try { for (const it of await navigator.clipboard.read()) if (it.types.includes('text/plain')) t = await (await it.getType('text/plain')).text(); } catch (e) {} }
+  if (!t) { toast('iPhone did not hand over the clipboard: long-press the box above and tap Paste, it is sent on its own', true); kbdText.focus(); return; }
+  try { const j = await api('/api/text?a=paste&t=' + encodeURIComponent(t), ''); if (j.ok) { toast('Pasted on the TV'); const g = await api('/api/text?a=get', ''); kbdText.value = g.text || kbdText.value; } else toast('This field doesn\'t accept paste', true); } catch (e) {}
+};
+$('kbdCopy').onclick = async () => {
+  haptic();
+  try { const j = await api('/api/text?a=get', ''); if (!j.text) { toast('Field is empty', true); return; } await navigator.clipboard.writeText(j.text); kbdText.value = j.text; toast('Copied to phone'); } catch (e) { toast('Phone blocked copying', true); }
+};
+$('kbdClear').onclick = async () => { haptic(); kbdText.value = ''; try { await api('/api/text?a=set&t=', ''); } catch (e) {} };
+$('kbdHide').onclick = () => { kbd.classList.remove('on'); $('pad').classList.remove('off'); kbdHidden = true; };
+
+setInterval(() => { if (!document.hidden && !$('app').hidden) refresh(); }, 5000);
+setInterval(() => { if (!document.hidden && current === 'screen' && !$('app').hidden) refresh(); }, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token) refresh(); });
+/* self-update: iOS resumes the home-screen app from memory, so check the TV's install
+   version on open, on return to the app and every 30 s, and reload when it changed */
+let pageVersion = null;
+async function checkVersion() {
+  try {
+    const v = (await (await fetch('/api/version', {cache: 'no-store'})).json()).v;
+    if (pageVersion === null) pageVersion = v;
+    else if (v !== pageVersion) location.reload();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+setInterval(checkVersion, 30000);
+checkVersion();
+boot();
+</script>
+</body>
+</html>

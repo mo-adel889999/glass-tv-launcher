@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">Sends the remote\'s Home button to Glass TV and powers the sleep timer.</string>
+</resources>
