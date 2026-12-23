@@ -129,4 +129,4 @@ The APK is signed with your debug keystore. A build signed with a different key 
 
 The depth-scene idea and the script used for the newer cut-outs come from [couch-tv](https://github.com/Seagey/couch-tv). [NOTICE.md](NOTICE.md) lists every project, font and photo source used here.
 
-No licence has been chosen yet for this project's own code, so all rights are reserved. The parts listed in NOTICE.md keep their own licences.
+This project's own code is under the [MIT License](LICENSE). The fonts, photos and adapted parts listed in NOTICE.md keep their own licences.
