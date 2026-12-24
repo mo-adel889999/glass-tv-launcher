@@ -16,7 +16,7 @@ An Android TV home screen built around one idea: a landscape fills the screen an
 - 70 built-in landscapes, each with its own cut-out so the clock sits inside the picture. You can add your own photos from the phone.
 - Weather, date, app shelf with folders, several profiles (including a Kids profile), app locks and hidden apps.
 - "Keep watching": what you were watching and where you stopped. Browsers are never tracked.
-- StandBy faces and a screensaver using the same scenes.
+- StandBy faces, and a screensaver with the same scenes and no icons, changing every five minutes. It cannot start while "Stay awake" is on in the developer options.
 
 **Prayer times**
 - Calculated on the TV, without internet: Egyptian General Authority of Survey by default, with Umm al-Qura, Muslim World League and Karachi as options.

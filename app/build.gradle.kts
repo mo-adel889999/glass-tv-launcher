@@ -10,8 +10,8 @@ android {
         applicationId = "com.mo.glasstv"
         minSdk = 28
         targetSdk = 28
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 8
+        versionName = "1.4.3"
         resourceConfigurations += listOf("en", "ar")
     }
 

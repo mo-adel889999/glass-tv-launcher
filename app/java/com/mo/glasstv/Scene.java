@@ -100,14 +100,13 @@ final class Scene {
             {"s69", true, 0.367f, 0.37f, 0.09f},
             {"s70", true, 0.367f, 0.37f, 0.09f},
     };
-    static final long EVERY_MS = 20_000;
-
     /** Decoded scenes, newest last; only the latest scene stays (whoever is drawing keeps its own reference). Never recycled. */
     private static final java.util.Map<String, Bitmap> cache = new java.util.LinkedHashMap<String, Bitmap>(4, 0.75f, true) {
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Bitmap> e) { return size() > 2; } // one scene: its photo and its cut-out
     };
 
-    static int index(long now) { return (int) ((now / EVERY_MS) % ALL.length); }
+    /** The scene for this moment when each one stays {@code every} ms; 0 = always the first one. */
+    static int index(long now, long every) { return every <= 0 ? 0 : (int) ((now / every) % ALL.length); }
 
     static String id(int i) { return (String) ALL[i][0]; }
 

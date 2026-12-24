@@ -1353,7 +1353,7 @@ public class MainActivity extends Activity {
     private final Runnable wallTick = new Runnable() {
         @Override public void run() {
             rotateWallpaper();
-            long every = sceneStyle() && P.bool("sceneBg", true) ? Scene.EVERY_MS : Wallpapers.everyMs(P);
+            long every = Wallpapers.everyMs(P);
             long wait = every <= 0 ? 60_000 : every - System.currentTimeMillis() % every + 50;
             Ui.main.postDelayed(this, Math.max(1000, wait));
         }
@@ -1370,7 +1370,7 @@ public class MainActivity extends Activity {
         if (!sceneStyle() || !P.bool("sceneBg", true)) hero.setVisibility(View.VISIBLE);
         if (sceneStyle() && !P.bool("sceneBg", true)) sceneView.show(-2);
         if (sceneStyle() && P.bool("sceneBg", true)) {
-            int i = Scene.index(System.currentTimeMillis());
+            int i = Scene.index(System.currentTimeMillis(), Wallpapers.everyMs(P));
             Ui.io.execute(() -> {
                 Bitmap bg = Scene.background(this, i);
                 Ui.post(() -> {
